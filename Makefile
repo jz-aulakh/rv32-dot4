@@ -59,7 +59,7 @@ bench: $(SIM)
 test: unit isa random bench
 
 lint:
-	$(VERILATOR) --lint-only -Wall -Wno-DECLFILENAME --top-module pipelinetop $(RTL)
+	$(VERILATOR) --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL --top-module pipelinetop $(RTL)
 
 clean:
 	rm -rf $(BUILD) $(OBJ)

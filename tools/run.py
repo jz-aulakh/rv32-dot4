@@ -106,19 +106,21 @@ def cmd_random(args):
 def cmd_bench(args):
     data = os.path.join(BUILD, "gemv_data.S")
     sh([PY, "bench/gen_gemv_data.py", data, "--rows", str(args.rows), "--cols", str(args.cols)])
-    prefix = assemble("gemv", ["bench/gemv.S", data])
-    code, cycles, cyc, log = run_rtl(prefix)
+    prefix = assemble("gemv", [data, "bench/gemv.S"])
+    code, _, cyc, log = run_rtl(prefix)
     icode, _, ins = run_iss(prefix)
     if code != 0 or icode != 0:
         print(f"FAIL bench: rtl exit={code} iss exit={icode} (exit = number of wrong outputs)\n{log[-1500:]}")
         return False
-    names = ["RV32I (software multiply)", "RV32I + Zmmul (mul)", "RV32I + DOT4"]
+    names = ["RV32I, software multiply", "Zmmul `mul`", "Zmmul `mul`, unrolled x4",
+             "DOT4", "DOT4, unrolled x4"]
     macs = args.rows * args.cols
-    lines = [f"int8 GEMV {args.rows}x{args.cols} ({macs} MACs), outputs verified against Python reference",
-             "", "| Kernel | Cycles | Instructions | CPI | Cycles/MAC | Speed-up vs. Zmmul |",
+    base = cyc[2]
+    lines = [f"int8 GEMV, {args.rows}x{args.cols} matrix ({macs} MACs); all outputs match the Python reference.",
+             "", "| Kernel | Cycles | Instructions | CPI | Cycles/MAC | Speed-up vs. Zmmul x4 |",
              "|---|---:|---:|---:|---:|---:|"]
     for n, c, i in zip(names, cyc, ins):
-        lines.append(f"| {n} | {c} | {i} | {c / i:.2f} | {c / macs:.2f} | {cyc[1] / c:.2f}x |")
+        lines.append(f"| {n} | {c} | {i} | {c / i:.2f} | {c / macs:.2f} | {base / c:.2f}x |")
     out = "\n".join(lines)
     print(out)
     with open(os.path.join(BUILD, "bench.md"), "w") as fh:

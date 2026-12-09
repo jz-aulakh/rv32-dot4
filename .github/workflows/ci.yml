@@ -1,0 +1,22 @@
+name: ci
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilator
+        run: sudo apt-get update && sudo apt-get install -y verilator make
+      - name: Verilator version
+        run: verilator --version
+      - name: Unit, directed, random and benchmark
+        run: make test SEEDS=200
+      - name: Mutation check
+        run: python3 tests/mutate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench
+          path: build/bench.md
