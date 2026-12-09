@@ -150,6 +150,12 @@ Verification is layered. Every layer runs in `make test` and in CI.
 stall=765 flush=2616 fwd_mem=8357 fwd_wb=5500 mul=2048 dot4=3250 dot4_fwd=1507
 ```
 
+A longer campaign (`python3 tools/run.py random --seeds 1000 --start 1000`) also passed, 1000/1000:
+
+```
+stall=7864 flush=26326 fwd_mem=84343 fwd_wb=54057 mul=21229 dot4=31910 dot4_fwd=15028
+```
+
 ### Mutation results (`python3 tests/mutate.py`)
 
 ```
