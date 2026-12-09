@@ -73,6 +73,14 @@ def cmd_isa(args):
     return compare("isa", assemble("isa", [src]), verbose=True)
 
 
+def cmd_prog(args):
+    ok = True
+    for src in args.sources:
+        name = os.path.splitext(os.path.basename(src))[0]
+        ok &= compare(name, assemble(name, [src]), verbose=True)
+    return ok
+
+
 def cmd_random(args):
     fails = 0
     for seed in range(args.start, args.start + args.seeds):
@@ -114,6 +122,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("isa")
     p.add_argument("--no-ext", action="store_true")
+    p = sub.add_parser("prog")
+    p.add_argument("sources", nargs="+")
     p = sub.add_parser("random")
     p.add_argument("--seeds", type=int, default=50)
     p.add_argument("--start", type=int, default=1)
@@ -126,7 +136,7 @@ def main():
     args = ap.parse_args()
     if not os.path.exists(SIM):
         sys.exit("RTL simulator not built: run 'make sim' first")
-    ok = {"isa": cmd_isa, "random": cmd_random, "bench": cmd_bench}[args.cmd](args)
+    ok = {"isa": cmd_isa, "prog": cmd_prog, "random": cmd_random, "bench": cmd_bench}[args.cmd](args)
     sys.exit(0 if ok else 1)
 
 

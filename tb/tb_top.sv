@@ -1,4 +1,6 @@
 `timescale 1ns / 1ps
+/* verilator lint_off BLKSEQ */
+/* verilator lint_off SYNCASYNCNET */
 
 module tb_top;
   logic clk;
@@ -56,6 +58,10 @@ module tb_top;
           SYS_REPORT: begin $display("REPORT %0d %0d", nreport, dut.Memory.OP2M); nreport++; end
           default: ;
         endcase
+      end
+      if (dut.wdt_reset) begin
+        $display("UNEXPECTED WATCHDOG RESET at cycle %0d", cycles);
+        finish_sim(32'hDEAD);
       end
       if (cycles >= max_cycles) begin
         $display("TIMEOUT after %0d cycles", cycles);

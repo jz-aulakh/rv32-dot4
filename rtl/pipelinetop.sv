@@ -52,9 +52,13 @@ module pipelinetop(
     logic [1:0] Forward_B;
     logic Flush;
     
-    // Watchdog-aware reset
-    logic rst_final;
-    assign rst_final = rst | wdt_reset;
+    // Active-low core reset; the watchdog request is registered to avoid a combinational reset loop.
+    logic rst_final, wdt_rst_q;
+    always_ff @(posedge clk or negedge rst) begin
+        if (!rst) wdt_rst_q <= 1'b0;
+        else      wdt_rst_q <= wdt_reset;
+    end
+    assign rst_final = rst & ~wdt_rst_q;
 
 
     // =========================

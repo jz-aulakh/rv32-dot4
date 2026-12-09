@@ -42,6 +42,7 @@ unit: $(UNIT)
 
 isa: $(SIM)
 	$(PYTHON) tools/run.py isa
+	$(PYTHON) tools/run.py prog tests/wdt_test.S
 
 isa-rv32i: $(SIM)
 	$(PYTHON) tools/run.py isa --no-ext

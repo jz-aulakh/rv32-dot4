@@ -43,7 +43,6 @@ module watchdog_timer (
         else begin
             expired <= 1'b0; // default, one-cycle pulse
 
-            // MMIO write handling
             if (w_en) begin
                 case (addr)
                     WDT_TIMEOUT: timeout_reg <= wdata;
@@ -52,13 +51,14 @@ module watchdog_timer (
                         wdt_enable <= wdata[0];
                         irq_enable <= wdata[1];
                     end
-
-                    WDT_FEED: counter <= timeout_reg; // kick / feed
+                    default: ;
                 endcase
             end
 
-            // Countdown logic
-            if (wdt_enable) begin
+            // A feed must take priority over the countdown in the same cycle.
+            if (w_en && addr == WDT_FEED) begin
+                counter <= timeout_reg;
+            end else if (wdt_enable) begin
                 if (counter > 0)
                     counter <= counter - 1;
                 else

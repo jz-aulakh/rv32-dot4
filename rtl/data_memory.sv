@@ -92,17 +92,17 @@ always_ff @(posedge clk) begin
         case (op_sel)
             3'b000: begin // sb
                 case(addr[1:0])
-                2'b00: data_memory[widx][7:0] = data_w[7:0];
-                2'b01: data_memory[widx][15:8] = data_w[7:0];
-                2'b10: data_memory[widx][23:16] = data_w[7:0];
-                2'b11: data_memory[widx][31:24] = data_w[7:0];
+                2'b00: data_memory[widx][7:0] <= data_w[7:0];
+                2'b01: data_memory[widx][15:8] <= data_w[7:0];
+                2'b10: data_memory[widx][23:16] <= data_w[7:0];
+                2'b11: data_memory[widx][31:24] <= data_w[7:0];
                 endcase
             end
             3'b001: begin // sh
-                if (addr[1] == 1'b0) data_memory[widx][15:0] = data_w[15:0];
-                else data_memory[widx][31:16] = data_w[15:0];
+                if (addr[1] == 1'b0) data_memory[widx][15:0] <= data_w[15:0];
+                else data_memory[widx][31:16] <= data_w[15:0];
             end
-            3'b010: data_memory[widx] = data_w; // sw
+            3'b010: data_memory[widx] <= data_w; // sw
             default: ;
         endcase
     end
