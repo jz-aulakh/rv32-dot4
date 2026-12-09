@@ -15,16 +15,7 @@ module register_file #(parameter REGF_WIDTH = 32)
 
   logic [(REGF_WIDTH - 1):0] x [0:31];
 
-  // Declare file I/O variables for simulation
-  `ifdef SIM
-    integer fd, i;
-  `endif
-
-  // Initialize the register file with binary data
-  initial begin
-    $readmemb("C:/Users/sunrise/Desktop/modified_aneeq/fib_rf.mem", x);
-    $display("Register file initialized");
-  end
+  initial for (int i = 0; i < 32; i++) x[i] = '0;
 
   // Assign operands to the ALU
   assign Op1 = (rs1 == 5'd0) ? '0 : x[rs1];
@@ -41,20 +32,5 @@ module register_file #(parameter REGF_WIDTH = 32)
     end
   end
 
-  // === Final block to dump register file at simulation end ===
-
-  `ifdef SIM
-   final begin
-    $display("Final block entered!");
-      fd = $fopen("regfile.dump", "w");
-      $display("=== Dumping Register File to regfile.dump ===");
-      for (i = 0; i < 32; i = i + 1) begin
-        $fdisplay(fd, "x[%0d] = %0d (0x%08h)", i, x[i], x[i]);
-      end
-      #1000
-      $fclose(fd);
-      $display("=== Dump Complete ===");
-    end
-  `endif
 
 endmodule

@@ -25,7 +25,7 @@ logic [31:0] Instruction;
    endcase
    end
    
-   program_counter #(.PROG_VALUE(348)) PC (
+   program_counter PC (
    .clk(clk),
    .rst(rst),
    .PC_in(PC_next),
@@ -33,7 +33,7 @@ logic [31:0] Instruction;
    .Stall(Stall)
    );
    // === Instruction Memory ===
-   instruction_memory #(.IMEM_DEPTH(256)) IMEM (
+   instruction_memory #(.IMEM_DEPTH(4096)) IMEM (
    .PC_Value(PC_Value),
    .Instruction(Instruction)
    );

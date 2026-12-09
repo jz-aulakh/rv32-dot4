@@ -27,7 +27,7 @@ module memory(
 logic [31:0] data_out;    
 
 // Instantiate data memory with watchdog timer
-data_memory #(.DMEM_DEPTH(256)) dmem (
+data_memory #(.DMEM_DEPTH(16384)) dmem (
     .clk(clk),
     .rst(rst),
     .w_en(wd_enM),
