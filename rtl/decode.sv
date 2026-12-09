@@ -18,7 +18,8 @@ output logic BSelE, func7E, w_enE, wd_enE, rd_enE, AselE, BrUnE, BranchE, JumpE,
 output logic [2:0] ALUSelE, 
 output logic [2:0] op_selE, 
 output logic [1:0] WBSelE,
-output logic [4:0] RDE
+output logic [4:0] RDE,
+output logic [1:0] ExSelE
 
 );
      logic signed [31:0] Immediate;
@@ -29,17 +30,20 @@ output logic [4:0] RDE
      logic [2:0] op_sel;
      logic [1:0] WBSel;
      logic [2:0] IMMSel; 
-     logic ASel, PC_Mux, Branch, Jump;
+     logic ASel, Branch, Jump;
+     logic [1:0] ExSel;
      //ROM
      control_logic ROM(
      .func3(Instruction_Decode[14:12]), 
      .op_code(Instruction_Decode[6:2]), 
      .func7_30(Instruction_Decode[30]), 
+     .func7_full(Instruction_Decode[31:25]),
      .BSel(BSel), .func7(func7), .w_en(w_en), .wd_en(wd_en), .rd_en(rd_en), .Asel(ASel), .BrUn(BrUn), .Branch(Branch), .Jump(Jump),
      .ALUSel(ALUSel), 
      .op_sel(op_sel), 
      .WBSel(WBSel), 
-     .IMMSel(IMMSel));
+     .IMMSel(IMMSel),
+     .ExSel(ExSel));
      
           // === Register File ===
      register_file #(.REGF_WIDTH(32)) RF (
@@ -79,6 +83,7 @@ output logic [4:0] RDE
               JumpE   <= 1'b0;
               op_selE <= 3'b000;
               WBSelE  <= 2'b00;
+              ExSelE  <= 2'b00;
               Instruction_Execute <= 32'h00000000;
           end else if (Flush|Stall) begin
                                    w_enE <= 1'b0;
@@ -99,6 +104,7 @@ output logic [4:0] RDE
                                   JumpE   <= 1'b0;
                                   op_selE <= 3'b000;
                                   WBSelE  <= 2'b00;
+                                  ExSelE  <= 2'b00;
                                   Instruction_Execute <= 32'h00000013;
           end else begin
               w_enE <= w_en;
@@ -119,6 +125,7 @@ output logic [4:0] RDE
               JumpE   <= Jump;
               op_selE <= op_sel;
               WBSelE  <= WBSel;
+              ExSelE  <= ExSel;
               Instruction_Execute <= Instruction_Decode;
           end
     end

@@ -27,6 +27,7 @@ module pipelinetop(
     logic [2:0] op_selE;
     logic [1:0] WBSelE;
     logic [4:0] RDE;
+    logic [1:0] ExSelE;
 
     logic [31:0] OP2M;
     logic [31:0] PCM_4;
@@ -104,7 +105,8 @@ module pipelinetop(
         .ALUSelE(ALUSelE), 
         .op_selE(op_selE), 
         .WBSelE(WBSelE),
-        .RDE(RDE)
+        .RDE(RDE),
+        .ExSelE(ExSelE)
     );
 
     // =========================
@@ -132,6 +134,7 @@ module pipelinetop(
         .op_selE(op_selE), 
         .WBSelE(WBSelE),
         .RDE(RDE),
+        .ExSelE(ExSelE),
         .OP2M(OP2M),
         .PCM_4(PCM_4),
         .ALU_OpM(ALU_OpM),

@@ -26,6 +26,9 @@ def assemble(name, sources):
     return prefix
 
 
+COV = {}
+
+
 def run_rtl(prefix, memwords=64):
     r = sh([SIM, f"+imem={prefix}.imem.hex", f"+dmem={prefix}.dmem.hex",
             f"+regdump={prefix}.rtl.reg", f"+memdump={prefix}.rtl.mem", f"+memwords={memwords}"], check=False)
@@ -33,6 +36,11 @@ def run_rtl(prefix, memwords=64):
     if not m:
         return None, None, [], r.stdout + r.stderr
     reports = [int(x) for x in re.findall(r"REPORT \d+ (-?\d+)", r.stdout)]
+    for k, v in re.findall(r"(\w+)=(\d+)", (re.search(r"COV (.*)", r.stdout) or [None, ""])[1]):
+        COV[k] = COV.get(k, 0) + int(v)
+    if "Assertion failed" in r.stdout + r.stderr:
+        print(r.stdout[-1500:] + r.stderr[-1500:])
+        return None, None, [], "assertion failed"
     return int(m.group(1)), int(m.group(2)), reports, r.stdout
 
 
@@ -91,6 +99,7 @@ def cmd_random(args):
         if not compare(f"random seed={seed}", assemble(f"rand_{seed}", [src]), verbose=args.verbose):
             fails += 1
     print(f"random: {args.seeds - fails}/{args.seeds} passed")
+    print("coverage: " + " ".join(f"{k}={v}" for k, v in COV.items()))
     return fails == 0
 
 

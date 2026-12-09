@@ -15,6 +15,7 @@ input logic [2:0] ALUSelE,
 input logic [2:0] op_selE, 
 input logic [1:0] WBSelE,
 input logic [4:0] RDE,
+input logic [1:0] ExSelE,
 input logic [1:0] Forward_A,
 input logic [1:0] Forward_B,
 output logic [31:0] OP2M,
@@ -29,6 +30,7 @@ output logic [31:0] Instruction_Mem
     );
     
     logic [31:0] result_data;
+    logic [31:0] mul_result, dot_result, ex_result;
     logic [31:0] Op1;
     logic [31:0] Op2;
     logic Lt, Eq;
@@ -92,6 +94,27 @@ output logic [31:0] Instruction_Mem
          .Result(result_data)
          );
          
+         mul_unit MUL (
+         .funct3(op_selE),
+         .a(Op1),
+         .b(Op2),
+         .y(mul_result)
+         );
+
+         dot4_unit DOT4 (
+         .a(Op1),
+         .b(Op2),
+         .y(dot_result)
+         );
+
+         always_comb begin
+            case (ExSelE)
+                2'b01:   ex_result = mul_result;
+                2'b10:   ex_result = dot_result;
+                default: ex_result = result_data;
+            endcase
+         end
+
          branch_comp COMP(
          .Op1(Op1),
          .Op2(Op2),
@@ -128,7 +151,7 @@ output logic [31:0] Instruction_Mem
                  WBSelM <= WBSelE;
                  RDM <= RDE;
                  PCM_4 <= PCE_4; 
-                 ALU_OpM <= result_data; 
+                 ALU_OpM <= ex_result; 
                  OP2M <= Op2;
                  Instruction_Mem <= Instruction_Execute;
                  op_selM <= op_selE;

@@ -4,18 +4,22 @@ module control_logic(
 input logic [2:0] func3, 
 input logic [4:0] op_code, 
 input logic func7_30, 
+input logic [6:0] func7_full,
 output logic BSel, func7, w_en, wd_en, rd_en, Asel, BrUn, Branch, Jump,
 output logic [2:0] ALUSel, 
 output logic [2:0] op_sel, 
 output logic [1:0] WBSel, 
-output logic [2:0] IMMSel);
+output logic [2:0] IMMSel,
+output logic [1:0] ExSel);
 //Add branch and jump 
  always_comb begin
+    ExSel = 2'b00;
     case(op_code)
             5'b01100: begin // R-type
               BSel  = 1'b0;
               ALUSel = func3;
               func7  = func7_30;
+              ExSel  = (func7_full == 7'b0000001) ? 2'b01 : 2'b00;
               w_en   = 1'b1;
               op_sel = func3;
               wd_en = 1'b0;
@@ -177,6 +181,23 @@ output logic [2:0] IMMSel);
                 Branch = 1'b0;
                 end              
                              
+            5'b00010: begin // custom-0: DOT4
+              BSel   = 1'b0;
+              ALUSel = 3'b000;
+              func7  = 1'b0;
+              w_en   = (func3 == 3'b000) && (func7_full == 7'b0000000);
+              ExSel  = 2'b10;
+              op_sel = func3;
+              wd_en  = 1'b0;
+              rd_en  = 1'b0;
+              WBSel  = 2'b01;
+              IMMSel = 3'b000;
+              Asel   = 1'b0;
+              BrUn   = 1'b0;
+              Jump   = 1'b0;
+              Branch = 1'b0;
+            end
+
             default: begin
               BSel    = 1'b0;
               ALUSel  = 3'b000;
