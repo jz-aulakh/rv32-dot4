@@ -17,13 +17,24 @@ module tb_top;
   int     memwords = 64;
   int     nreport;
   int     exit_code;
-  string  regdump, memdump;
+  int     wdt_resets;
+  bit     expect_wdt_reset;
+  string  regdump, memdump, tracefile;
 
   initial begin
     clk = 1'b0;
     rst = 1'b0;
     cycles = 0;
     nreport = 0;
+    wdt_resets = 0;
+    expect_wdt_reset = $test$plusargs("expect_wdt_reset");
+`ifdef TRACE
+    // Waveform dump for GTKWave: +trace=<file.vcd>
+    if ($value$plusargs("trace=%s", tracefile)) begin
+      $dumpfile(tracefile);
+      $dumpvars(0, tb_top);
+    end
+`endif
     void'($value$plusargs("max_cycles=%d", max_cycles));
     void'($value$plusargs("memwords=%d", memwords));
     repeat (3) @(negedge clk);
@@ -33,6 +44,10 @@ module tb_top;
   task automatic finish_sim(int code);
     int fd;
     repeat (5) @(negedge clk);
+    if (expect_wdt_reset && wdt_resets == 0) begin
+      $display("EXPECTED WATCHDOG RESET did not happen");
+      code = 32'hBAD;
+    end
     if ($value$plusargs("regdump=%s", regdump)) begin
       fd = $fopen(regdump, "w");
       for (int i = 1; i < 32; i++) $fdisplay(fd, "x%-2d %08x", i, dut.Decode.RF.x[i]);
@@ -60,8 +75,13 @@ module tb_top;
         endcase
       end
       if (dut.wdt_reset) begin
-        $display("UNEXPECTED WATCHDOG RESET at cycle %0d", cycles);
-        finish_sim(32'hDEAD);
+        if (expect_wdt_reset) begin
+          $display("WATCHDOG RESET at cycle %0d", cycles);
+          wdt_resets++;
+        end else begin
+          $display("UNEXPECTED WATCHDOG RESET at cycle %0d", cycles);
+          finish_sim(32'hDEAD);
+        end
       end
       if (cycles >= max_cycles) begin
         $display("TIMEOUT after %0d cycles", cycles);

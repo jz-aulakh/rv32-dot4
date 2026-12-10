@@ -89,6 +89,31 @@ def cmd_prog(args):
     return ok
 
 
+def cmd_rtl(args):
+    """RTL only (no ISS): for programs the golden model cannot run, and for waveform dumps."""
+    sim = os.path.join(ROOT, args.sim) if args.sim else SIM
+    ok = True
+    for src in args.sources:
+        name = os.path.splitext(os.path.basename(src))[0]
+        prefix = assemble(name, [src])
+        cmd = [sim, f"+imem={prefix}.imem.hex", f"+dmem={prefix}.dmem.hex"] + args.plusargs
+        if args.trace:
+            os.makedirs(os.path.join(ROOT, args.trace), exist_ok=True)
+            cmd.append(f"+trace={os.path.join(args.trace, name)}.vcd")
+        r = sh(cmd, check=False)
+        m = re.search(r"EXIT (\d+) cycles=(\d+)", r.stdout)
+        passed = bool(m) and m.group(1) == "0" and "Assertion failed" not in r.stdout + r.stderr
+        resets = re.findall(r"WATCHDOG RESET at cycle (\d+)", r.stdout)
+        events = (f"watchdog reset at cycle {resets[0]}" + (f", {len(resets)} in total" if len(resets) > 1 else "")
+                  if resets else "")
+        print(f"{'PASS' if passed else 'FAIL'} {name}: rtl exit={m.group(1) if m else None} "
+              f"cycles={m.group(2) if m else None}" + (f" ({events})" if events else ""))
+        if not passed:
+            print("\n".join(r.stdout.splitlines()[-15:]) + r.stderr[-1500:])
+        ok &= passed
+    return ok
+
+
 def cmd_random(args):
     fails = 0
     for seed in range(args.start, args.start + args.seeds):
@@ -135,6 +160,11 @@ def main():
     p.add_argument("--no-ext", action="store_true")
     p = sub.add_parser("prog")
     p.add_argument("sources", nargs="+")
+    p = sub.add_parser("rtl")
+    p.add_argument("sources", nargs="+")
+    p.add_argument("--sim", help="simulator binary, relative to the repo (default build/core/Vtb_top)")
+    p.add_argument("--trace", metavar="DIR", help="dump <DIR>/<name>.vcd (needs the trace build)")
+    p.add_argument("--plusarg", dest="plusargs", action="append", default=[])
     p = sub.add_parser("random")
     p.add_argument("--seeds", type=int, default=50)
     p.add_argument("--start", type=int, default=1)
@@ -147,7 +177,7 @@ def main():
     args = ap.parse_args()
     if not os.path.exists(SIM):
         sys.exit("RTL simulator not built: run 'make sim' first")
-    ok = {"isa": cmd_isa, "prog": cmd_prog, "random": cmd_random, "bench": cmd_bench}[args.cmd](args)
+    ok = {"isa": cmd_isa, "prog": cmd_prog, "rtl": cmd_rtl, "random": cmd_random, "bench": cmd_bench}[args.cmd](args)
     sys.exit(0 if ok else 1)
 
 

@@ -13,8 +13,9 @@ The extended core is verified in **Verilator** against a Python golden model, an
 | Cycles per multiply-accumulate (MAC) | 5.62 → **1.49** |
 | Random differential tests (RTL vs. golden ISS) | 1,100+ programs, 0 mismatches |
 | DOT4 unit checks | 22,003 random/corner vectors + 262,144 exhaustive lane checks |
-| Injected bugs (mutants) detected by the test suite | 6 / 6 |
+| Injected bugs (mutants) detected by the test suite | 8 / 8 |
 | Bugs found and fixed in the original core | 4 (+1 lint clean-up) |
+| Watchdog | feed and expiry → core-reset paths both tested, with waveforms ([below](#waveforms)) |
 
 All numbers come from cycle-accurate RTL simulation (Verilator 5.052). There are no synthesis or timing results yet (see [Limitations](#limitations)).
 
@@ -26,14 +27,15 @@ All numbers come from cycle-accurate RTL simulation (Verilator 5.052). There are
 2. [The DOT4 instruction](#the-dot4-instruction)
 3. [Microarchitecture](#microarchitecture)
 4. [Verification](#verification)
-5. [Benchmark](#benchmark)
-6. [Getting started](#getting-started)
-7. [Repository layout](#repository-layout)
-8. [Tools](#tools)
-9. [Bugs found in the base core](#bugs-found-in-the-base-core)
-10. [Limitations](#limitations)
-11. [Future work](#future-work)
-12. [Credits](#credits)
+5. [Waveforms](#waveforms)
+6. [Benchmark](#benchmark)
+7. [Getting started](#getting-started)
+8. [Repository layout](#repository-layout)
+9. [Tools](#tools)
+10. [Bugs found in the base core](#bugs-found-in-the-base-core)
+11. [Limitations](#limitations)
+12. [Future work](#future-work)
+13. [Credits](#credits)
 
 ---
 
@@ -139,10 +141,10 @@ Verification is layered. Every layer runs in `make test` and in CI.
 |---|---|---|
 | Unit | DOT4 datapath: 22,003 vectors from an independent Python model (2,000 corner-byte combinations, edge words, 20,000 random), plus an exhaustive sweep of every int8 × int8 product in each lane (4 × 65,536) | `tb/tb_dot4_unit.sv`, `tests/gen_dot4_vectors.py` |
 | Directed ISA | 77 self-checking cases: every RV32I ALU op incl. overflow/sign corner cases, all loads/stores and byte lanes, all 6 branch types taken and not taken, `jal`/`jalr` links, load-use, forwarding chains, `x0`, all Zmmul ops, DOT4 corners and DOT4 → DOT4 / load → DOT4 forwarding | `tests/gen_isa_test.py` |
-| Peripheral | The watchdog must not expire while it is being fed | `tests/wdt_test.S` |
+| Peripheral | The watchdog must not expire while it is being fed; when it is *not* fed it must expire, reset the core (which reboots from PC 0) and return its own registers to their reset values | `tests/wdt_test.S`, `tests/wdt_expire_test.S` |
 | Random differential | Constrained-random programs (ALU, Zmmul, DOT4, loads/stores, forward branches, `jal`, `auipc`+`jalr`) run on the RTL and on the golden ISS. All 31 registers and the data window must match exactly. Source registers favour recently written ones to provoke forwarding and stalls. | `tests/gen_random.py`, `tools/iss.py` |
 | Assertions (SVA) | Bound into the pipeline: no simultaneous stall+flush; stall holds the PC; a flush produces a bubble; a load is never forwarded from MEM; `x0` stays zero | `tb/core_assertions.sv` |
-| Mutation check | 6 bugs injected into a temporary copy of the repo; the suite must detect each one | `tests/mutate.py` |
+| Mutation check | 8 bugs injected into a temporary copy of the repo; the suite must detect each one | `tests/mutate.py` |
 
 ### Random-test coverage (100 programs, `make random`)
 
@@ -159,13 +161,15 @@ stall=7864 flush=26326 fwd_mem=84343 fwd_wb=54057 mul=21229 dot4=31910 dot4_fwd=
 ### Mutation results (`python3 tests/mutate.py`)
 
 ```
-load-use stall disabled                  killed by: isa, random
+load-use stall disabled                  killed by: isa, random, wdt
 rs1 forwarding prefers WB over MEM       killed by: isa, random
 DOT4 lane 3 treated as unsigned          killed by: unit, isa, random
 DOT4 result truncated to 16 bits         killed by: unit, isa
 MULHSU treated as MULHU                  killed by: isa, random
-branch flush removed                     killed by: isa, random
-mutants killed: 6/6
+branch flush removed                     killed by: isa, random, wdt
+watchdog FEED ignored                    killed by: wdt
+watchdog reset never reaches the core    killed by: wdt
+mutants killed: 8/8
 ```
 
 The 16-bit truncation mutant survives 20 random programs. Random operands rarely produce a DOT4 sum outside ±32767, which is why the directed corner cases and the exhaustive unit test are needed.
@@ -179,6 +183,39 @@ The ISS (`tools/iss.py`) was written for this project, so a shared misunderstand
 * The DOT4 unit vectors come from yet another short reference function.
 
 The assembler's encodings were also checked against the base core's original hand-assembled Fibonacci program.
+
+---
+
+## Waveforms
+
+The testbench can dump VCD waveforms from Verilator. `make waves` builds a tracing variant of the simulator (`build/trace/`), runs three programs, and writes:
+
+* `build/waves/<name>.vcd`: the full dump (every signal in the design), for GTKWave
+* `waves/<name>.gtkw`: a GTKWave save file with the signals shown below already selected
+* `docs/waves/<name>.svg`: the snapshots below, rendered by [`tools/wave2svg.py`](tools/wave2svg.py)
+
+```sh
+make waves
+gtkwave build/waves/wdt_expire_test.vcd waves/wdt_expire_test.gtkw
+```
+
+### Watchdog expiry resets the core (`tests/wdt_expire_test.S`)
+
+The program arms the watchdog with `TIMEOUT = 40` and then stops feeding it. The counter runs down to 0, `expired`/`wdt_reset` pulse for one cycle, the registered request `wdt_rst_q` pulls the core reset `rst_final` low for one cycle, and the watchdog's own registers (`enable`, `TIMEOUT`) clear. The core then restarts at PC 0, finds the marker it left in data memory, checks the cleared registers, and exits with 0.
+
+![Watchdog expiry waveform](docs/waves/wdt_expire_test.svg)
+
+### Watchdog fed in time (`tests/wdt_test.S`)
+
+With `TIMEOUT = 60`, software writes `FEED` every ~24 cycles (the `WDT.w_en` pulses). Each feed reloads the counter, so it never reaches 0 and `expired` stays low for the whole run.
+
+![Watchdog feed waveform](docs/waves/wdt_test.svg)
+
+### DOT4 in the pipeline (`tests/dot4_pipeline.S`)
+
+`lw` → `dot4` triggers the one-cycle load-use stall (`Stall`). The operands then arrive through forwarding (`Forward_A/B`: `1` = from WB, `2` = from MEM). `ExSelE = 2` selects the DOT4 result in EX, and `DOT4.y` shows 10 and then 32518 = (−128)² + (−1)² + 127² + 2². The final `mul` gives 325280, which the program checks before it exits. The same program also runs on the golden ISS in `make isa`.
+
+![DOT4 pipeline waveform](docs/waves/dot4_pipeline.svg)
 
 ---
 
@@ -235,6 +272,7 @@ The assembler's encodings were also checked against the base core's original han
 
 * [Verilator](https://verilator.org) 5.x with `--timing` support (tested with 5.052)
 * Python ≥ 3.8 (standard library only)
+* [GTKWave](https://gtkwave.sourceforge.net) (optional, to view the waveforms; `sudo apt install gtkwave`)
 * GNU make, a C++ compiler
 
 No RISC-V GCC is needed: programs are assembled by `tools/rvasm.py`.
@@ -244,11 +282,13 @@ No RISC-V GCC is needed: programs are assembled by `tools/rvasm.py`.
 ```sh
 make test            # everything below except the mutation check (~25 s)
 make unit            # DOT4 unit testbench
-make isa             # directed ISA test + watchdog test
+make isa             # directed ISA test + watchdog feed test + DOT4 pipeline program (RTL vs. ISS)
+make wdt             # watchdog expiry -> core reset (RTL only; the ISS has no watchdog)
 make random SEEDS=500
 make bench           # prints the table, writes build/bench.md
 make isa-rv32i random-rv32i   # same tests without the extensions
 python3 tests/mutate.py       # mutation check (~1 min)
+make waves           # VCD dumps for GTKWave + SVG snapshots (see Waveforms)
 make lint            # verilator --lint-only -Wall on the RTL (unused-signal warnings waived)
 ```
 
@@ -271,6 +311,8 @@ dot4_unit: 22003 golden-model vectors + 262144 exhaustive lane checks, 0 errors
 dot4_unit: PASS
 PASS isa: rtl exit=0 iss exit=0 cycles=546 instret=520
 PASS wdt_test: rtl exit=0 iss exit=0 cycles=731 instret=430
+PASS dot4_pipeline: rtl exit=0 iss exit=0 cycles=24 instret=17
+PASS wdt_expire_test: rtl exit=0 cycles=81 (watchdog reset at cycle 58)
 random: 100/100 passed
 coverage: stall=765 flush=2616 fwd_mem=8357 fwd_wb=5500 mul=2048 dot4=3250 dot4_fwd=1507
 ```
@@ -290,19 +332,24 @@ rtl/                    synthesizable core (SystemVerilog)
   dot4_unit.sv            DOT4 datapath     (new)
   instruction_memory.sv  data_memory.sv  watchdog_timer.sv
 tb/
-  tb_top.sv               system testbench: loads hex, handles EXIT/PUTC/REPORT, dumps state
+  tb_top.sv               system testbench: loads hex, handles EXIT/PUTC/REPORT, dumps state, +trace VCD
   tb_dot4_unit.sv         unit testbench
   core_assertions.sv      SVA + event counters, bound into pipelinetop
 tools/
   rvasm.py                assembler (RV32I + Zmmul + DOT4, pseudo-instructions)
   iss.py                  golden-model instruction-set simulator
-  run.py                  test / benchmark driver (RTL vs. ISS)
+  run.py                  test / benchmark driver (RTL vs. ISS, or RTL only with optional trace)
+  wave2svg.py             VCD -> SVG snapshots + GTKWave save files
 tests/
   gen_isa_test.py         directed self-checking ISA test generator
   gen_random.py           constrained-random program generator
   gen_dot4_vectors.py     unit-test vectors
-  wdt_test.S              watchdog test
+  wdt_test.S              watchdog feed test
+  wdt_expire_test.S       watchdog expiry -> core reset test
+  dot4_pipeline.S         short DOT4 stall/forwarding program (used for the waveform)
   mutate.py               mutation check
+waves/                  GTKWave save files (*.gtkw)
+docs/waves/             waveform snapshots (SVG)
 bench/
   gemv.S                  five GEMV kernels + driver
   gen_gemv_data.py        random operands + reference result
@@ -333,7 +380,7 @@ The base core came from a computer-architecture course project. Running it under
 | `SLT`/`SLTI` computed `(a−b)[31]` | Wrong when the subtraction overflows, e.g. `slt(0x7FFFFFFF, −1) = 1` | Directed test 7; 10/20 random programs failed before the fixes |
 | `SRA`/`SRAI` used `>>>` on an unsigned operand | Arithmetic shift behaved as a logical shift | Directed test 16 |
 | Watchdog `FEED` lost when enabled | The countdown assignment overrode the feed in the same clock cycle, so the watchdog always expired | `tests/wdt_test.S` (expired after 71 cycles) |
-| Watchdog reset polarity | `rst \| wdt_reset` on an active-low reset, so a watchdog reset never reset the core | Code review (fix not covered by a test yet) |
+| Watchdog reset polarity | `rst \| wdt_reset` on an active-low reset, so a watchdog reset never reset the core | Code review; now covered by `tests/wdt_expire_test.S` (the original line is a mutant in `tests/mutate.py`) |
 | Program-counter limit | PC saturated at byte 348, which blocked longer programs | Code review (removed in the infrastructure commit) |
 
 The infrastructure changes (hex loading via plusargs instead of hard-coded Windows paths, memory map, larger memories) are in a separate commit.
@@ -347,7 +394,7 @@ The infrastructure changes (hex loading via plusargs instead of hard-coded Windo
 * **No accumulate form.** `dot4` writes `rd` and needs a separate `add`, because the register file has two read ports.
 * **Missing ISA features.** No CSRs, exceptions, `fence` or `ecall`, so the official `riscv-tests`/`riscv-arch-test` suites cannot run unmodified.
 * **Self-written golden model.** See [Is the golden model independent?](#is-the-golden-model-independent).
-* **Watchdog coverage.** The watchdog reset path is fixed but not yet covered by a test (only the feed behaviour is).
+* **Watchdog interrupt.** `wdt_irq` (CTRL bit 1) is not tested, because the core has no interrupt handling to connect it to.
 * **Behavioural memories.** The memories are asynchronous-read arrays and are not FPGA block-RAM friendly as written.
 * **CI not yet run.** The workflow has not run on GitHub yet; it uses Ubuntu's Verilator package (5.020), while local testing used 5.052.
 

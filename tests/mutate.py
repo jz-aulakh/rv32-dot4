@@ -29,6 +29,10 @@ MUTANTS = [
      "(funct3 == 3'b001 || funct3 == 3'b010) & a[31]", "(funct3 == 3'b001) & a[31]"),
     ("branch flush removed", "rtl/data_hazard_unit.sv",
      "Flush = PC_Mux;", "Flush = 1'b0;"),
+    ("watchdog FEED ignored", "rtl/watchdog_timer.sv",
+     "if (w_en && addr == WDT_FEED) begin", "if (1'b0) begin"),
+    ("watchdog reset never reaches the core", "rtl/pipelinetop.sv",
+     "assign rst_final = rst & ~wdt_rst_q;", "assign rst_final = rst | wdt_reset;"),
 ]
 
 
@@ -55,8 +59,11 @@ def main():
                     ("unit", ["make", "unit"] + env),
                     ("isa", [sys.executable, "tools/run.py", "isa"]),
                     ("random", [sys.executable, "tools/run.py", "random", "--seeds", "20"]),
+                    ("wdt", [sys.executable, "tools/run.py", "prog", "tests/wdt_test.S"]),
+                    ("wdt", [sys.executable, "tools/run.py", "rtl", "tests/wdt_expire_test.S",
+                             "--plusarg", "+expect_wdt_reset"]),
                 ] if not run(cmd, dst)]
-                result = f"killed by: {', '.join(caught)}" if caught else "SURVIVED"
+                result = f"killed by: {', '.join(dict.fromkeys(caught))}" if caught else "SURVIVED"
             killed += result.startswith("killed")
             print(f"{name:<40} {result}")
     print(f"mutants killed: {killed}/{len(MUTANTS)}")

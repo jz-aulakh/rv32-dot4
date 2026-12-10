@@ -1,0 +1,32 @@
+[*] GTKWave save file for build/waves/wdt_expire_test.vcd
+[*] open with: gtkwave build/waves/wdt_expire_test.vcd waves/wdt_expire_test.gtkw
+[timestart] 0
+[size] 1600 800
+[sst_width] 260
+[signals_width] 220
+[sst_expanded] 1
+[sst_vpaned_height] 220
+*-21.000000 0
+@28
+tb_top.dut.clk
+tb_top.dut.rst
+tb_top.dut.Memory.dmem.WDT.wdt_enable
+@24
+tb_top.dut.Memory.dmem.WDT.timeout_reg[31:0]
+@8024
+tb_top.dut.Memory.dmem.WDT.counter[31:0]
+@20000
+-
+@20000
+-
+@24
+tb_top.dut.Memory.dmem.WDT.counter[31:0]
+@28
+tb_top.dut.Memory.dmem.WDT.expired
+tb_top.dut.wdt_reset
+tb_top.dut.wdt_rst_q
+tb_top.dut.rst_final
+@22
+tb_top.dut.Fetch.PC_Value[31:0]
+[pattern_trace] 1
+[pattern_trace] 0

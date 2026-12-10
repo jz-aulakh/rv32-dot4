@@ -1,0 +1,34 @@
+[*] GTKWave save file for build/waves/dot4_pipeline.vcd
+[*] open with: gtkwave build/waves/dot4_pipeline.vcd waves/dot4_pipeline.gtkw
+[timestart] 0
+[size] 1600 800
+[sst_width] 260
+[signals_width] 220
+[sst_expanded] 1
+[sst_vpaned_height] 220
+*-21.000000 0
+@28
+tb_top.dut.clk
+@22
+tb_top.dut.Fetch.PC_Value[31:0]
+tb_top.dut.Instruction_Decode[31:0]
+@28
+tb_top.dut.Stall
+tb_top.dut.Flush
+@24
+tb_top.dut.ExSelE[1:0]
+tb_top.dut.Forward_A[1:0]
+tb_top.dut.Forward_B[1:0]
+@22
+tb_top.dut.Execute.DOT4.a[31:0]
+tb_top.dut.Execute.DOT4.b[31:0]
+@424
+tb_top.dut.Execute.DOT4.y[31:0]
+@24
+tb_top.dut.RDW[4:0]
+@424
+tb_top.dut.result[31:0]
+@28
+tb_top.dut.w_enW
+[pattern_trace] 1
+[pattern_trace] 0
