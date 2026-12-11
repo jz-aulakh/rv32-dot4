@@ -1,6 +1,6 @@
 # rv32-dot4: a custom int8 dot-product instruction for a 5-stage RISC-V core
 
-`rv32-dot4` extends a self-designed 5-stage pipelined RV32I core with
+`rv32-dot4` extends an existing 5-stage pipelined RV32I core (from a university course project, see [Credits](#credits)) with
 
 * **Zmmul**: `mul`, `mulh`, `mulhsu`, `mulhu`
 * **`dot4`**: a custom instruction that computes a 4-lane signed int8 dot product in one cycle
@@ -89,6 +89,14 @@ dot4 t3, t3, t4
 ---
 
 ## Microarchitecture
+
+![rv32-dot4 block diagram](docs/architecture.svg)
+
+The block diagram shows what this project adds to the base core:
+
+* **New (orange):** `mul_unit` (Zmmul), `dot4_unit` (custom DOT4), the 3-way `ExSel` result mux in EX, the `ExSel` decode and its ID/EX pipeline bit, a memory-mapped cycle counter, and the whole verification and benchmark environment.
+* **Modified or fixed (yellow):** the control logic (new decode), the ALU (SLT/SRA fixes), the watchdog (feed fix), the reset logic (polarity fix), the PC (limit removed), and both memories (hex loading through plusargs, memory map).
+* **Unchanged (grey):** the register file, the immediate generator, the hazard/forwarding unit, branch compare and the writeback mux. The new results reuse the existing MEM/WB forwarding paths.
 
 The base core is a classic 5-stage in-order pipeline:
 
@@ -193,6 +201,7 @@ The testbench can dump VCD waveforms from Verilator. `make waves` builds a traci
 * `build/waves/<name>.vcd`: the full dump (every signal in the design), for GTKWave
 * `waves/<name>.gtkw`: a GTKWave save file with the signals shown below already selected
 * `docs/waves/<name>.svg`: the snapshots below, rendered by [`tools/wave2svg.py`](tools/wave2svg.py)
+* `docs/waves/gtkwave/<name>.png`: the same dumps opened in GTKWave itself (see [Checked in GTKWave](#checked-in-gtkwave))
 
 ```sh
 make waves
@@ -216,6 +225,22 @@ With `TIMEOUT = 60`, software writes `FEED` every ~24 cycles (the `WDT.w_en` pul
 `lw` → `dot4` triggers the one-cycle load-use stall (`Stall`). The operands then arrive through forwarding (`Forward_A/B`: `1` = from WB, `2` = from MEM). `ExSelE = 2` selects the DOT4 result in EX, and `DOT4.y` shows 10 and then 32518 = (−128)² + (−1)² + 127² + 2². The final `mul` gives 325280, which the program checks before it exits. The same program also runs on the golden ISS in `make isa`.
 
 ![DOT4 pipeline waveform](docs/waves/dot4_pipeline.svg)
+
+### Checked in GTKWave
+
+The SVGs above are drawn by our own script, so each VCD was also opened in GTKWave (v3.3.126) with its `.gtkw` save file, zoomed to the full run, and captured. All signals in the save files load from the dumps, and the GTKWave views show the same behaviour as the snapshots. To regenerate the screenshots (needs a display), run `make waves gtkwave-shots`. This uses [`tools/gtkwave_grab.tcl`](tools/gtkwave_grab.tcl).
+
+**Watchdog expiry** (0 to 880 ns): `TIMEOUT` = 40, the counter runs 40 → 0, then `expired`, `wdt_reset` and `wdt_rst_q` pulse, `rst_final` drops for one cycle, `enable`/`TIMEOUT` clear, and the PC restarts from 0.
+
+![Watchdog expiry in GTKWave](docs/waves/gtkwave/wdt_expire_test.png)
+
+**Watchdog fed** (0 to 7.38 µs): `TIMEOUT` = 60, and every `w_en` feed reloads the counter (sawtooth). `expired`, `wdt_reset` stay low and `rst_final` stays high for the whole run.
+
+![Watchdog feed in GTKWave](docs/waves/gtkwave/wdt_test.png)
+
+**DOT4 in the pipeline** (0 to 310 ns): two `Stall` pulses (load-use), `ExSelE` = 2 on DOT4 instructions, `Forward_A/B` = 1/2, and `DOT4.y` = 10 and then 32518.
+
+![DOT4 pipeline in GTKWave](docs/waves/gtkwave/dot4_pipeline.png)
 
 ---
 
@@ -289,6 +314,7 @@ make bench           # prints the table, writes build/bench.md
 make isa-rv32i random-rv32i   # same tests without the extensions
 python3 tests/mutate.py       # mutation check (~1 min)
 make waves           # VCD dumps for GTKWave + SVG snapshots (see Waveforms)
+make gtkwave-shots   # PNG screenshots of those dumps taken in GTKWave (needs a display)
 make lint            # verilator --lint-only -Wall on the RTL (unused-signal warnings waived)
 ```
 
@@ -340,6 +366,7 @@ tools/
   iss.py                  golden-model instruction-set simulator
   run.py                  test / benchmark driver (RTL vs. ISS, or RTL only with optional trace)
   wave2svg.py             VCD -> SVG snapshots + GTKWave save files
+  gtkwave_grab.tcl        GTKWave script used by `make gtkwave-shots`
 tests/
   gen_isa_test.py         directed self-checking ISA test generator
   gen_random.py           constrained-random program generator
@@ -349,7 +376,8 @@ tests/
   dot4_pipeline.S         short DOT4 stall/forwarding program (used for the waveform)
   mutate.py               mutation check
 waves/                  GTKWave save files (*.gtkw)
-docs/waves/             waveform snapshots (SVG)
+docs/architecture.svg   block diagram (base core vs. additions)
+docs/waves/             waveform snapshots (SVG); gtkwave/ holds GTKWave screenshots (PNG)
 bench/
   gemv.S                  five GEMV kernels + driver
   gen_gemv_data.py        random operands + reference result

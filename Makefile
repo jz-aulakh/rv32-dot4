@@ -17,7 +17,7 @@ UNIT      := $(BUILD)/unit/Vtb_dot4_unit
 TRACE_SIM := $(BUILD)/trace/Vtb_top
 WAVE_PROGS := tests/wdt_test.S tests/wdt_expire_test.S tests/dot4_pipeline.S
 
-.PHONY: all sim test unit isa wdt isa-rv32i random random-rv32i bench waves lint clean
+.PHONY: all sim test unit isa wdt isa-rv32i random random-rv32i bench waves gtkwave-shots lint clean
 
 all: test
 
@@ -74,6 +74,16 @@ waves: $(TRACE_SIM)
 	$(PYTHON) tools/run.py rtl --sim $(TRACE_SIM) --trace $(BUILD)/waves --plusarg +expect_wdt_reset tests/wdt_expire_test.S
 	$(PYTHON) tools/run.py rtl --sim $(TRACE_SIM) --trace $(BUILD)/waves tests/wdt_test.S tests/dot4_pipeline.S
 	$(PYTHON) tools/wave2svg.py --outdir docs/waves $(BUILD)/waves
+
+# Screenshots of the same dumps taken in GTKWave itself (docs/waves/gtkwave/*.png).
+# Run after `make waves`; opens a GTKWave window briefly for each dump.
+GTKWAVE ?= gtkwave
+gtkwave-shots:
+	@mkdir -p docs/waves/gtkwave
+	@for n in wdt_expire_test wdt_test dot4_pipeline; do \
+	  GRAB_OUT=docs/waves/gtkwave/$$n.png GDK_BACKEND=x11 \
+	    $(GTKWAVE) -S tools/gtkwave_grab.tcl $(BUILD)/waves/$$n.vcd waves/$$n.gtkw 2>/dev/null | grep '^SIG' ; \
+	done
 
 lint:
 	$(VERILATOR) --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL --top-module pipelinetop $(RTL)

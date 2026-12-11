@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5561"/>
+    </marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#e8740c"/>
+    </marker>
+    <style>
+      .base { fill:#eef1f4; stroke:#8a96a3; stroke-width:1.2 }
+      .new  { fill:#ffe3c7; stroke:#e8740c; stroke-width:2 }
+      .mod  { fill:#fff4c2; stroke:#b89400; stroke-width:1.6; stroke-dasharray:5 3 }
+      .preg { fill:#c5ccd4; stroke:#7b8794 }
+      .t  { fill:#1f2933; font-weight:bold; text-anchor:middle }
+      .s  { fill:#3e4c59; font-size:10.5px; text-anchor:middle }
+      .so { fill:#b45309; font-size:10.5px; text-anchor:middle; font-weight:bold }
+      .stage { fill:#52606d; font-size:13px; font-weight:bold; text-anchor:middle; letter-spacing:1px }
+      .w  { stroke:#4a5561; stroke-width:1.4; fill:none; marker-end:url(#a) }
+      .wo { stroke:#e8740c; stroke-width:1.8; fill:none; marker-end:url(#ao) }
+      .fw { stroke:#2563eb; stroke-width:1.4; fill:none; stroke-dasharray:6 3; marker-end:url(#a) }
+      .lbl { fill:#2563eb; font-size:10.5px }
+    </style>
+  </defs>
+
+  <rect width="1200" height="790" fill="#ffffff"/>
+
+  <text x="600" y="32" class="t" font-size="19">rv32-dot4: 5-stage RV32I pipeline + Zmmul + custom DOT4</text>
+  <text x="600" y="54" class="s" font-size="12">Grey = base core (EE-321 course project) · Orange = added in this project · Yellow dashed = base block modified or bug-fixed</text>
+
+  <!-- stage backgrounds -->
+  <rect x="15"  y="72" width="190" height="420" rx="8" fill="#f8fafc" stroke="#e1e6eb"/>
+  <rect x="235" y="72" width="215" height="420" rx="8" fill="#f8fafc" stroke="#e1e6eb"/>
+  <rect x="480" y="72" width="290" height="420" rx="8" fill="#f8fafc" stroke="#e1e6eb"/>
+  <rect x="800" y="72" width="190" height="420" rx="8" fill="#f8fafc" stroke="#e1e6eb"/>
+  <rect x="1020" y="72" width="165" height="420" rx="8" fill="#f8fafc" stroke="#e1e6eb"/>
+  <text x="110"  y="93" class="stage">FETCH</text>
+  <text x="342"  y="93" class="stage">DECODE</text>
+  <text x="625"  y="93" class="stage">EXECUTE</text>
+  <text x="895"  y="93" class="stage">MEMORY</text>
+  <text x="1102" y="93" class="stage">WRITEBACK</text>
+
+  <!-- pipeline registers -->
+  <rect x="212" y="110" width="16" height="350" class="preg"/>
+  <rect x="457" y="110" width="16" height="350" class="preg"/>
+  <rect x="777" y="110" width="16" height="350" class="preg"/>
+  <rect x="997" y="110" width="16" height="350" class="preg"/>
+  <text transform="translate(224,475)" class="s">IF/ID</text>
+  <text transform="translate(469,475)" class="s">ID/EX</text>
+  <text transform="translate(789,475)" class="s">EX/MEM</text>
+  <text transform="translate(1009,475)" class="s">MEM/WB</text>
+
+  <!-- FETCH -->
+  <rect x="35" y="120" width="150" height="55" rx="5" class="mod"/>
+  <text x="110" y="142" class="t">Program counter</text>
+  <text x="110" y="160" class="s">348-byte PC limit removed</text>
+  <rect x="35" y="205" width="150" height="70" rx="5" class="mod"/>
+  <text x="110" y="228" class="t">Instruction memory</text>
+  <text x="110" y="246" class="s">loads hex via +imem</text>
+  <text x="110" y="261" class="s">(was hard-coded path)</text>
+  <path d="M110,175 V203" class="w"/>
+  <path d="M185,240 H210" class="w"/>
+
+  <!-- DECODE -->
+  <rect x="250" y="115" width="185" height="80" rx="5" class="mod"/>
+  <text x="342" y="136" class="t">Control logic</text>
+  <text x="342" y="154" class="so">+ ExSel[1:0] decode</text>
+  <text x="342" y="169" class="s">01: MUL* (funct7=0000001)</text>
+  <text x="342" y="184" class="s">10: DOT4 (custom-0 0001011)</text>
+  <rect x="250" y="210" width="185" height="55" rx="5" class="base"/>
+  <text x="342" y="233" class="t">Register file</text>
+  <text x="342" y="250" class="s">2R/1W, writes on negedge</text>
+  <rect x="250" y="280" width="185" height="40" rx="5" class="base"/>
+  <text x="342" y="304" class="t">Immediate generator</text>
+  <rect x="250" y="340" width="185" height="60" rx="5" class="base"/>
+  <text x="342" y="363" class="t">Hazard / forwarding unit</text>
+  <text x="342" y="381" class="s">load-use stall, flush, fwd select</text>
+  <text x="342" y="394" class="s">unchanged by the extension</text>
+  <path d="M228,240 H248" class="w"/>
+  <path d="M435,155 H455" class="wo"/>
+  <path d="M435,237 H455" class="w"/>
+  <path d="M435,300 H455" class="w"/>
+
+  <!-- EXECUTE -->
+  <rect x="490" y="135" width="60" height="185" rx="5" class="base"/>
+  <text x="520" y="215" class="t">Fwd</text>
+  <text x="520" y="231" class="t">mux</text>
+  <text x="520" y="247" class="s">A / B</text>
+  <path d="M473,227 H488" class="w"/>
+
+  <rect x="580" y="115" width="140" height="48" rx="5" class="mod"/>
+  <text x="650" y="135" class="t">ALU</text>
+  <text x="650" y="152" class="s">SLT / SRA bugs fixed</text>
+  <rect x="580" y="175" width="140" height="52" rx="5" class="new"/>
+  <text x="650" y="196" class="t">mul_unit</text>
+  <text x="650" y="213" class="s" font-size="9">MUL, MULH, MULHSU, MULHU</text>
+  <rect x="580" y="240" width="140" height="62" rx="5" class="new"/>
+  <text x="650" y="261" class="t">dot4_unit</text>
+  <text x="650" y="277" class="s">4 × int8 signed MAC</text>
+  <text x="650" y="292" class="s">1 cycle, exact 32-bit</text>
+  <rect x="580" y="345" width="140" height="42" rx="5" class="base"/>
+  <text x="650" y="364" class="t">Branch compare</text>
+  <text x="650" y="379" class="s">+ target, flush on taken</text>
+
+  <path d="M550,150 H578" class="w"/>
+  <path d="M550,201 H578" class="wo"/>
+  <path d="M550,271 H578" class="wo"/>
+  <path d="M550,310 H565 V366 H578" class="w"/>
+
+  <!-- ExSel mux -->
+  <path d="M735,130 L762,148 L762,282 L735,300 Z" class="new"/>
+  <text transform="translate(752,215) rotate(-90)" class="t" font-size="10.5">ExSel mux</text>
+  <path d="M720,139 H735" class="w"/>
+  <path d="M720,201 H735" class="wo"/>
+  <path d="M720,271 H735" class="wo"/>
+  <path d="M762,215 H775" class="wo"/>
+  <path d="M473,328 H748 V302" class="wo"/>
+  <text x="655" y="340" class="so" font-size="9.5">ExSelE: ALU / MUL / DOT4</text>
+
+  <!-- MEMORY -->
+  <rect x="812" y="115" width="168" height="72" rx="5" class="mod"/>
+  <text x="896" y="136" class="t">Data memory</text>
+  <text x="896" y="154" class="s">DMEM at 0x1000_0000</text>
+  <text x="896" y="169" class="s">+dmem load, NBA writes</text>
+  <rect x="812" y="200" width="168" height="62" rx="5" class="mod"/>
+  <text x="896" y="221" class="t">Watchdog timer</text>
+  <text x="896" y="238" class="s">MMIO; FEED-lost bug fixed</text>
+  <text x="896" y="252" class="s">(feed now wins over countdown)</text>
+  <rect x="812" y="275" width="168" height="45" rx="5" class="new"/>
+  <text x="896" y="295" class="t">Cycle counter</text>
+  <text x="896" y="311" class="s">MMIO 0xF000_0008</text>
+  <rect x="812" y="345" width="168" height="62" rx="5" class="mod"/>
+  <text x="896" y="366" class="t">Reset logic</text>
+  <text x="896" y="383" class="s">wdt_reset registered (wdt_rst_q),</text>
+  <text x="896" y="397" class="s">AND-ed into rst_n (was OR)</text>
+  <path d="M793,151 H810" class="w"/>
+  <path d="M960,262 V343" class="w"/>
+  <path d="M812,412 H735 V432" class="w"/>
+  <text x="735" y="446" class="s">rst_final → all stages</text>
+
+  <!-- WRITEBACK -->
+  <rect x="1035" y="140" width="135" height="85" rx="5" class="base"/>
+  <text x="1102" y="170" class="t">Result mux</text>
+  <text x="1102" y="188" class="s">ALU/MUL/DOT4 · load</text>
+  <text x="1102" y="203" class="s">· PC+4</text>
+  <path d="M980,151 H995" class="w"/>
+  <path d="M1013,182 H1033" class="w"/>
+
+  <!-- forwarding + writeback paths -->
+  <path d="M785,460 V470 H515 V322" class="fw"/>
+  <text x="560" y="466" class="lbl">MEM → EX forward (new results reuse it)</text>
+  <path d="M1102,225 V482 H505 V322" class="fw"/>
+  <text x="840" y="478" class="lbl">WB → EX forward</text>
+  <path d="M1170,182 H1180 V500 H342 V267" class="w"/>
+  <text x="760" y="514" class="s">register write-back (rd)</text>
+
+  <!-- verification environment -->
+  <rect x="15" y="535" width="1170" height="240" rx="8" fill="#fff8f1" stroke="#e8740c" stroke-width="1.5"/>
+  <text x="600" y="558" class="stage" fill="#b45309">VERIFICATION &amp; BENCHMARK ENVIRONMENT (all added in this project)</text>
+
+  <rect x="35"  y="575" width="200" height="62" rx="5" class="new"/>
+  <text x="135" y="598" class="t">rvasm.py</text>
+  <text x="135" y="615" class="s">RV32I + Zmmul + dot4 assembler</text>
+  <rect x="35"  y="650" width="200" height="62" rx="5" class="new"/>
+  <text x="135" y="673" class="t">Random program generator</text>
+  <text x="135" y="690" class="s">gen_random.py, 1,100+ programs</text>
+
+  <rect x="275" y="575" width="230" height="137" rx="5" class="new"/>
+  <text x="390" y="600" class="t">Verilator testbench (tb_top)</text>
+  <text x="390" y="620" class="s">loads +imem / +dmem hex</text>
+  <text x="390" y="637" class="s">dumps registers + memory</text>
+  <text x="390" y="654" class="s">SVA invariants + coverage counters</text>
+  <text x="390" y="671" class="s">+trace → VCD for GTKWave</text>
+  <text x="390" y="688" class="s">+expect_wdt_reset</text>
+
+  <rect x="545" y="575" width="200" height="62" rx="5" class="new"/>
+  <text x="645" y="598" class="t">Golden ISS (iss.py)</text>
+  <text x="645" y="615" class="s">independent Python model</text>
+  <rect x="545" y="650" width="200" height="62" rx="5" class="new"/>
+  <text x="645" y="673" class="t">Differential compare</text>
+  <text x="645" y="690" class="s">RTL vs ISS: regs + memory</text>
+
+  <rect x="785" y="575" width="180" height="62" rx="5" class="new"/>
+  <text x="875" y="598" class="t">DOT4 unit testbench</text>
+  <text x="875" y="615" class="s">22k vectors + exhaustive lanes</text>
+  <rect x="785" y="650" width="180" height="62" rx="5" class="new"/>
+  <text x="875" y="673" class="t">Mutation check</text>
+  <text x="875" y="690" class="s">8 / 8 injected bugs caught</text>
+
+  <rect x="995" y="575" width="170" height="62" rx="5" class="new"/>
+  <text x="1080" y="598" class="t">GEMV benchmark</text>
+  <text x="1080" y="615" class="s">dot4 3.77× vs Zmmul</text>
+  <rect x="995" y="650" width="170" height="62" rx="5" class="new"/>
+  <text x="1080" y="673" class="t">CI (GitHub Actions)</text>
+  <text x="1080" y="690" class="s">tests + VCD artifacts</text>
+
+  <path d="M235,606 H273" class="w"/>
+  <path d="M235,681 H273" class="w"/>
+  <path d="M135,637 V648" class="w"/>
+  <path d="M135,575 V567 H645 V573" class="w"/>
+  <path d="M505,630 H543" class="w"/>
+  <path d="M645,637 V648" class="w"/>
+  <path d="M505,690 Q525,690 543,690" class="w"/>
+  <text x="600" y="755" class="s">The program is assembled once and run on both the RTL and the ISS; the final register and memory state must match exactly.</text>
+</svg>
