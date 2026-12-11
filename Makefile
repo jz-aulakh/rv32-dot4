@@ -10,7 +10,7 @@ VFLAGS    := --binary --timing --assert -j 0 -Wall -Wno-fatal -Wno-DECLFILENAME 
 # Verilator's generated makefiles cannot live in a path containing spaces.
 empty     :=
 space     := $(empty) $(empty)
-OBJ       ?= $(if $(findstring $(space),$(CURDIR)),$(HOME)/.cache/rv32-dot4,$(CURDIR)/$(BUILD))
+OBJ       ?= $(if $(findstring $(space),$(CURDIR)),$(HOME)/.cache/rv32-dot4,$(CURDIR)/$(BUILD)/obj)
 
 SIM       := $(BUILD)/core/Vtb_top
 UNIT      := $(BUILD)/unit/Vtb_dot4_unit
