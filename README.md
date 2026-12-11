@@ -373,7 +373,7 @@ bench/
 
 ## Bugs found in the base core
 
-The base core came from a computer-architecture course project. Running it under the new flow exposed these bugs. The original code is preserved in the first commit, and the fixes are in the commit "Fix bugs in the base core" (`git log`):
+The base core comes from a computer-architecture course project by Ibraheem Hasnain, Aneeq ur Rehman and Agha Mushaf Raza (see [Credits](#credits)). Running it under the new flow exposed these bugs. The original code is preserved in the first commit, and the fixes are in the commit "Fix bugs in the base core" (`git log`):
 
 | Bug | Symptom | Found by |
 |---|---|---|
@@ -408,7 +408,7 @@ The infrastructure changes (hex loading via plusargs instead of hard-coded Windo
 
 ## Credits
 
-* **Base 5-stage RV32I core and watchdog peripheral:** NUST SEECS Computer Architecture & Organization course project, 2026 ([fill in author names]).
+* **Base 5-stage RV32I core and watchdog peripheral:** taken from the EE-321 Computer Architecture and Organization course project *Design and Verification of a Watchdog Timer Extension for RV32I Processor* by Ibraheem Hasnain, Aneeq ur Rehman and Agha Mushaf Raza, [github.com/MushafRaza/Watchdog-Timer-Extension-for-RV32I-Processor](https://github.com/MushafRaza/Watchdog-Timer-Extension-for-RV32I-Processor). The 16 files in `rtl/` of the first commit are identical to that repository; all later changes to them are listed in [Bugs found in the base core](#bugs-found-in-the-base-core) and [What changed for the extension](#what-changed-for-the-extension).
 * **Added in this repository:** the Zmmul and DOT4 extensions, the Verilator flow, assembler, golden ISS, all tests, assertions, the mutation check, the benchmark, and the base-core fixes. Author: Muhammad Jahan Zaib.
 
 License: [to be chosen before publishing].
