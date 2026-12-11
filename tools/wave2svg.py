@@ -83,7 +83,9 @@ def parse_vcd(path, wanted):
             elif tok[0] == "$upscope":
                 scope.pop()
             elif tok[0] == "$var":
-                name = ".".join(scope + [tok[4]])
+                # older Verilator (e.g. 5.020) wraps everything in a TOP scope
+                path = scope[1:] if scope[:1] == ["TOP"] else scope
+                name = ".".join(path + [tok[4]])
                 if name in data:
                     ids.setdefault(tok[3], []).append((name, int(tok[2])))
             elif tok[0] == "$enddefinitions":
